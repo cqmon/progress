@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>설명</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&family=Share+Tech+Mono&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;overflow:hidden;width:100vw;height:100vh;cursor:default;user-select:none;}
+
+#scanlines{
+  position:fixed;inset:0;z-index:20;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,transparent 0px,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);
+}
+#vignette{
+  position:fixed;inset:0;z-index:19;pointer-events:none;
+  background:radial-gradient(ellipse 85% 85% at 50% 50%, transparent 40%, rgba(0,0,0,0.85) 100%);
+}
+
+/* ── 탭 ── */
+#tabs{
+  position:fixed;top:0;left:0;right:0;z-index:15;
+  display:flex;border-bottom:1px solid #1a1a1a;
+}
+.tab{
+  flex:1;padding:1.1rem 0;background:none;border:none;cursor:pointer;
+  font-family:'Share Tech Mono',monospace;font-size:1rem;letter-spacing:0.3em;
+  color:#444;text-transform:uppercase;transition:color 0.2s,background 0.2s;
+}
+.tab:hover{color:#999;}
+.tab.active{color:#ddd;border-bottom:1px solid #666;margin-bottom:-1px;background:rgba(255,255,255,0.02);}
+
+/* ── 패널 공통 ── */
+#panels{
+  position:absolute;inset:0;top:50px;bottom:60px;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#1a1a1a transparent;
+}
+#panels::-webkit-scrollbar{width:4px;}
+#panels::-webkit-scrollbar-thumb{background:#1a1a1a;}
+
+.panel{display:none;padding:3rem 8%;}
+.panel.active{display:flex;gap:4rem;align-items:flex-start;}
+
+/* ── 캐릭터 이미지 ── */
+.char-img{
+  flex-shrink:0;width:220px;
+  display:flex;flex-direction:column;align-items:center;gap:1rem;
+  position:sticky;top:0;
+}
+.char-img img{width:100%;height:auto;}
+.char-label{
+  font-size:0.6rem;letter-spacing:0.3em;color:#2a2a2a;text-transform:uppercase;
+  text-align:center;
+}
+
+/* ── ENTRYBOT 공식문서 스타일 ── */
+#panel-entrybot .doc{
+  flex:1;border:1px solid #1c1c1c;padding:2rem 2.5rem;
+  background:rgba(255,255,255,0.015);
+}
+.doc-header{
+  display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid #1c1c1c;padding-bottom:0.8rem;margin-bottom:1.5rem;
+}
+.doc-header .corp{
+  font-family:'Share Tech Mono',monospace;font-size:1.3rem;
+  letter-spacing:0.2em;color:#ccc;font-weight:700;
+}
+.doc-header .rev{
+  font-family:'Share Tech Mono',monospace;font-size:1rem;
+  letter-spacing:0.15em;color:#777;
+}
+.doc-title{
+  font-family:'Share Tech Mono',monospace;font-size:1.5rem;
+  color:#ddd;letter-spacing:0.15em;margin-bottom:2rem;font-weight:700;
+}
+.doc-section{
+  margin-bottom:2.2rem;
+}
+.doc-section-title{
+  font-family:'Share Tech Mono',monospace;font-size:1.1rem;
+  color:#bbb;letter-spacing:0.2em;text-transform:uppercase;font-weight:700;
+  border-left:3px solid #666;padding-left:0.7rem;
+  margin-bottom:1rem;
+}
+.doc-text{
+  font-family:'Share Tech Mono',monospace;font-size:1.1rem;
+  color:#aaa;line-height:2.1;letter-spacing:0.04em;
+}
+.doc-footer{
+  margin-top:2rem;padding-top:0.8rem;border-top:1px solid #2a2a2a;
+  font-family:'Share Tech Mono',monospace;font-size:0.9rem;
+  color:#555;letter-spacing:0.15em;text-align:right;
+}
+
+/* ── 팬텀 개인 연구 기록 스타일 ── */
+#panel-phantom .doc{
+  flex:1;padding:0.5rem 0;
+}
+.log-date{
+  font-family:'Nanum Myeongjo',serif;font-size:1.3rem;
+  color:#aaa;letter-spacing:0.2em;margin-bottom:2rem;font-weight:700;
+  padding-bottom:0.8rem;border-bottom:1px solid #2a2a2a;
+}
+.log-text{
+  font-family:'Nanum Myeongjo',serif;font-size:1.2rem;
+  color:#bbb;line-height:2.4;letter-spacing:0.03em;
+  white-space:pre-wrap;
+}
+.log-closing{
+  margin-top:2.5rem;
+  font-family:'Nanum Myeongjo',serif;font-size:1.1rem;
+  color:#888;letter-spacing:0.1em;font-style:italic;
+  border-top:1px solid #2a2a2a;padding-top:1.2rem;
+}
+
+/* ── 돌아가기 ── */
+#back{
+  position:fixed;bottom:0;left:0;right:0;z-index:15;
+  display:flex;justify-content:center;align-items:center;
+  height:64px;border-top:1px solid #2a2a2a;
+  font-family:'Nanum Myeongjo',serif;font-size:1.4rem;
+  color:#666;letter-spacing:0.2em;cursor:pointer;transition:color 0.2s;
+  background:#000;
+}
+#back:hover{color:#ddd;}
+
+#blackout{
+  position:fixed;inset:0;background:#000;opacity:1;z-index:99;
+  pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<div id="scanlines"></div>
+<div id="vignette"></div>
+
+<div id="tabs">
+  <button class="tab active" data-tab="entrybot">ENTRYBOT-01</button>
+  <button class="tab" data-tab="phantom">팬텀</button>
+</div>
+
+<div id="panels">
+
+  <!-- ENTRYBOT-01 공식 안내문 -->
+  <div id="panel-entrybot" class="panel active">
+    <div class="char-img">
+      <img src="./images/착한 엔트리봇.png" alt="ENTRYBOT-01">
+      <span class="char-label">ENTRYBOT-01<br>Active Unit</span>
+    </div>
+    <div class="doc">
+      <div class="doc-header">
+        <span class="corp">AIDEN ROBOTICS</span>
+        <span class="rev">공식 배포 문서 &nbsp;|&nbsp; Rev. 1.0</span>
+      </div>
+      <p class="doc-title">[ ENTRYBOT-01 안내문 ]</p>
+
+      <div class="doc-section">
+        <p class="doc-section-title">개요</p>
+        <p class="doc-text">ENTRYBOT-01은 본 시설에서 자체 개발한 최초의<br>인공지능 자율 로봇입니다.<br>현재 단일 유닛으로 운용 중입니다.</p>
+      </div>
+
+      <div class="doc-section">
+        <p class="doc-section-title">환경 설정 유의사항</p>
+        <p class="doc-text">본 유닛은 저조도 환경에 최적화되어 있습니다.<br>고강도 광원에 대한 노출은 유닛의 정상 작동에<br>영향을 줄 수 있습니다.</p>
+      </div>
+
+      <div class="doc-section">
+        <p class="doc-section-title">접근 감지 시 대응 절차</p>
+        <p class="doc-text">유닛이 일정 거리 이내로 진입할 경우,<br>즉시 하이퍼라이트를 유닛 방향으로 조사하십시오.</p>
+      </div>
+
+      <div class="doc-footer">AIDEN ROBOTICS &nbsp;·&nbsp; CONFIDENTIAL &nbsp;·&nbsp; ALL RIGHTS RESERVED</div>
+    </div>
+  </div>
+
+  <!-- 팬텀 개인 연구 기록 -->
+  <div id="panel-phantom" class="panel">
+    <div class="char-img">
+      <img src="./images/img_2.png" alt="팬텀">
+      <span class="char-label">팬텀<br>관찰 대상</span>
+    </div>
+    <div class="doc">
+      <p class="log-date">1985년 7월 3일</p>
+      <p class="log-text">어린아이의 영혼이 원래 육체에서 다른 육체로 이동할 경우, 해당 육체의 그림자에 이상 현상이 관찰된다. 추정컨대 영혼에 축적된 분노가 임계치를 넘을 때 생성되는 것으로 보인다. 인격과 성질은 본체와 유사하나, 본체와 독립적으로 이동하며 물질을 통과하는 특성을 지닌다.
+
+중요한 것은 이것이 본체의 일부가 아니라는 점이다. 본체의 영혼에서 파생되었으나, 파생되는 순간 이미 분리된 존재가 된다. 기억을 공유하고, 감정의 결을 공유하되 — 본체가 아니다. 원본을 찍어낸 복제품에 가깝다. 다만 복제품이 원본의 통제를 받지 않는다는 점에서, 단순한 분신으로 분류하기도 어렵다.
+
+직접적인 관찰은 수행하지 못했다. 형성 이전의 기억을 그대로 보존하고 있을 가능성이 높으며, 그렇다면 나를 인식하는 순간 적대적으로 반응할 것이다. 현재는 원거리에서의 간접 관찰로 기록을 한정한다.</p>
+      <p class="log-closing">명칭은 잠정적으로 <em>팬텀</em>으로 기록한다.<br>유령의 복제품. 혹은 분노의 잔상.</p>
+    </div>
+  </div>
+
+</div>
+
+<div id="back" onclick="goBack()">[ 돌아가기 ]</div>
+<div id="blackout"></div>
+
+<script>
+const blackoutEl = document.getElementById('blackout');
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    document.getElementById('panels').scrollTop = 0;
+  });
+});
+
+function goBack() {
+  blackoutEl.style.transition = 'opacity 0.5s ease';
+  blackoutEl.style.pointerEvents = 'all';
+  blackoutEl.style.opacity = '1';
+  setTimeout(() => { window.location.href = './title3.html'; }, 500);
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    blackoutEl.style.transition = 'opacity 1.5s ease';
+    blackoutEl.style.opacity = '0';
+  }, 500);
+});
+</script>
+</body>
+</html>

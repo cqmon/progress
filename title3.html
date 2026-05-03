@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>엔트리의 공장 1 : reboot</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;overflow:hidden;width:100vw;height:100vh;cursor:default;}
+
+#bg{
+  position:absolute;inset:0;
+  background-image:url('./images/bg.png');
+  background-size:cover;background-position:center;z-index:0;
+}
+#noise{
+  position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0.04;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:200px;animation:nz 0.07s steps(1) infinite;
+}
+@keyframes nz{
+  0%{background-position:0 0}20%{background-position:-60px 20px}
+  40%{background-position:40px -15px}60%{background-position:-30px 50px}
+  80%{background-position:15px -40px}100%{background-position:-10px 30px}
+}
+#noiseOverlay{
+  position:absolute;inset:-10px;z-index:7;pointer-events:none;
+  opacity:0.20;background-size:cover;background-position:center;
+  background-repeat:no-repeat;mix-blend-mode:screen;
+}
+#scanlines{
+  position:absolute;inset:0;z-index:11;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,transparent 0px,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);
+}
+#vignette{
+  position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(ellipse 85% 85% at 50% 50%, transparent 40%, rgba(0,0,0,0.75) 100%);
+}
+
+/* 캐릭터 */
+#charWrap{
+  position:absolute;right:8%;bottom:-230px;z-index:6;
+  width:760px;display:flex;justify-content:center;align-items:flex-end;
+}
+#entrybot{
+  position:absolute;bottom:0;
+  width:760px;height:auto;
+  transition:opacity 0.04s;
+}
+#phantom{
+  position:absolute;bottom:0;
+  width:760px;height:auto;
+  mix-blend-mode:screen;
+  transition:opacity 0.04s;
+  opacity:0;
+}
+
+/* 메뉴 */
+#menu{
+  position:absolute;left:6%;bottom:10%;z-index:8;
+  display:flex;flex-direction:column;gap:0.6rem;
+}
+.menu-item{
+  font-family:'Nanum Myeongjo',serif;font-size:1.9rem;
+  color:#aaa;letter-spacing:0.12em;cursor:pointer;
+  transition:color 0.2s,text-shadow 0.2s;user-select:none;
+}
+.menu-item:hover{color:#fff;text-shadow:0 0 12px rgba(255,50,50,0.6);}
+.menu-item.selected{color:#fff;text-shadow:0 0 14px rgba(255,30,30,0.8);}
+.menu-item.selected::before{content:'▶ ';color:#cc0000;}
+
+#title{
+  position:absolute;top:5%;left:5%;z-index:12;
+  display:flex;flex-direction:column;align-items:center;gap:0.4rem;
+}
+#title img{
+  height:15rem;width:auto;
+  filter:drop-shadow(0 0 11px rgba(255,30,30,0.38)) drop-shadow(0 2px 6px rgba(0,0,0,0.9));
+}
+#title span{
+  font-family:'Courier New',monospace;font-size:1.1rem;
+  color:#fff;letter-spacing:0.45em;text-transform:uppercase;
+  margin-top:-0.6rem;
+}
+
+#blackout{
+  position:fixed;inset:0;background:#000;opacity:1;z-index:99;
+  pointer-events:none;transition:opacity 1.5s ease;
+}
+
+#hint{
+  position:absolute;bottom:2.5%;left:50%;transform:translateX(-50%);
+  z-index:8;font-family:'Courier New',monospace;font-size:0.6rem;
+  letter-spacing:0.35em;color:#333;text-transform:uppercase;
+  animation:blink 2s step-end infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="title">
+  <img src="./images/entryfactory.png" alt="엔트리의 공장 1">
+  <span>-REBOOT-</span>
+</div>
+<div id="noise"></div>
+<div id="noiseOverlay"></div>
+<div id="scanlines"></div>
+<div id="vignette"></div>
+<div id="blackout"></div>
+
+<div id="charWrap">
+  <img id="entrybot" src='./images/img_1.png' alt="엔트리봇">
+  <img id="phantom"  src='./images/img_2.png' alt="팬텀">
+</div>
+
+<div id="menu">
+  <div class="menu-item selected" data-action="start">게임 시작</div>
+  <div class="menu-item" data-action="info">설명</div>
+  <div class="menu-item" data-action="bag">가방</div>
+</div>
+
+<div id="hint">— 클릭하여 선택 —</div>
+
+<audio id="bgm" loop>
+  <source src='./audio/audio_1.mpeg' type="audio/mpeg">
+</audio>
+
+<script>
+// 검은 화면 페이드아웃
+window.addEventListener('load', () => {
+  const blackout = document.getElementById('blackout');
+  setTimeout(() => { blackout.style.opacity = '0'; }, 500);
+});
+
+const bgmEl = document.getElementById('bgm');
+bgmEl.volume = 0.55;
+bgmEl.play().catch(()=>{
+  const unlock = ()=>{ bgmEl.play().catch(()=>{}); document.body.removeEventListener('click', unlock); document.body.removeEventListener('keydown', unlock); };
+  document.body.addEventListener('click', unlock);
+  document.body.addEventListener('keydown', unlock);
+});
+const noiseFrames = [
+  './images/noise_1.jpeg',
+  './images/noise_2.jpeg',
+  './images/noise_3.jpeg',
+  './images/noise_4.jpeg',
+  './images/noise_5.jpeg',
+  './images/noise_6.jpeg'
+];
+noiseFrames.forEach(src => { const img = new Image(); img.src = src; });
+const noiseOverlayEl = document.getElementById('noiseOverlay');
+let noiseIdx = 0;
+setInterval(() => {
+  noiseOverlayEl.style.backgroundImage = `url('${noiseFrames[noiseIdx]}')`;
+  noiseOverlayEl.style.opacity = (0.40 + Math.random() * 0.12).toFixed(3);
+  noiseIdx = (noiseIdx + 1) % 6;
+}, 65);
+
+const entrybot = document.getElementById('entrybot');
+const phantomEl = document.getElementById('phantom');
+const blackoutEl = document.getElementById('blackout');
+
+let flickerActive = true;
+function phantomFlicker(){
+  if(!flickerActive) return;
+  const wait = 4000 + Math.random()*4000;
+  setTimeout(async()=>{
+    if(!flickerActive) return;
+    entrybot.style.opacity='0'; phantomEl.style.opacity='1';
+    await new Promise(r=>setTimeout(r, 80+Math.random()*100));
+    entrybot.style.opacity='1'; phantomEl.style.opacity='0';
+    if(Math.random()>0.5){
+      await new Promise(r=>setTimeout(r,60));
+      entrybot.style.opacity='0'; phantomEl.style.opacity='1';
+      await new Promise(r=>setTimeout(r, 60+Math.random()*80));
+      entrybot.style.opacity='1'; phantomEl.style.opacity='0';
+    }
+    phantomFlicker();
+  }, wait);
+}
+phantomFlicker();
+
+const menuActions = {
+  info: './info.html',
+  bag:  './bag.html',
+};
+
+function navigateTo(href) {
+  flickerActive = false;
+  blackoutEl.style.transition = 'opacity 0.5s ease';
+  blackoutEl.style.pointerEvents = 'all';
+  blackoutEl.style.opacity = '1';
+  setTimeout(() => { window.location.href = href; }, 500);
+}
+
+document.querySelectorAll('.menu-item').forEach(item=>{
+  item.addEventListener('mouseenter',()=>{
+    document.querySelectorAll('.menu-item').forEach(i=>i.classList.remove('selected'));
+    item.classList.add('selected');
+  });
+  item.addEventListener('click',()=>{
+    const href = menuActions[item.dataset.action];
+    if(href) navigateTo(href);
+  });
+});
+</script>
+</body>
+</html>

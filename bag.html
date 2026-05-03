@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>가방</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;overflow:hidden;width:100vw;height:100vh;cursor:default;user-select:none;}
+
+#scanlines{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,transparent 0px,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);
+}
+#vignette{
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse 85% 85% at 50% 50%, transparent 40%, rgba(0,0,0,0.85) 100%);
+}
+
+#bag-title{
+  position:absolute;top:6%;left:50%;transform:translateX(-50%);
+  z-index:4;font-family:'Nanum Myeongjo',serif;font-size:1.8rem;font-weight:700;
+  color:#888;letter-spacing:0.2em;text-align:center;
+}
+
+#items{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:4;display:flex;flex-wrap:wrap;justify-content:center;gap:1.5rem;
+  max-width:700px;
+}
+
+#empty-msg{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:4;font-family:'Courier New',monospace;font-size:0.75rem;
+  color:#444;letter-spacing:0.35em;text-transform:uppercase;
+}
+
+#back{
+  position:absolute;bottom:7%;left:50%;transform:translateX(-50%);
+  z-index:4;font-family:'Nanum Myeongjo',serif;font-size:1.4rem;
+  color:#aaa;letter-spacing:0.2em;
+  cursor:pointer;transition:color 0.2s;white-space:nowrap;
+}
+#back:hover{color:#fff;}
+
+#blackout{
+  position:fixed;inset:0;background:#000;opacity:1;z-index:99;
+  pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<div id="scanlines"></div>
+<div id="vignette"></div>
+
+<h1 id="bag-title">가 방</h1>
+<div id="items"></div>
+<p id="empty-msg">— 아이템이 없습니다 —</p>
+<span id="back" onclick="goBack()">[ 돌아가기 ]</span>
+
+<div id="blackout"></div>
+
+<script>
+const items = [];
+const container = document.getElementById('items');
+const emptyMsg  = document.getElementById('empty-msg');
+const blackoutEl = document.getElementById('blackout');
+
+function render() {
+  container.innerHTML = '';
+  if (items.length === 0) {
+    emptyMsg.style.display = 'block';
+  } else {
+    emptyMsg.style.display = 'none';
+    items.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.textContent = item.name;
+      container.appendChild(el);
+    });
+  }
+}
+
+function goBack() {
+  blackoutEl.style.transition = 'opacity 0.5s ease';
+  blackoutEl.style.pointerEvents = 'all';
+  blackoutEl.style.opacity = '1';
+  setTimeout(() => { window.location.href = './title3.html'; }, 500);
+}
+
+window.addEventListener('load', () => {
+  render();
+  setTimeout(() => {
+    blackoutEl.style.transition = 'opacity 1.5s ease';
+    blackoutEl.style.opacity = '0';
+  }, 500);
+});
+</script>
+</body>
+</html>
